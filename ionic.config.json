@@ -1,0 +1,7 @@
+{
+  "name": "georeporte-app-ionic-et-jurrutial",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

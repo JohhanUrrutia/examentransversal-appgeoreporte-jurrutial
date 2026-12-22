@@ -1,0 +1,96 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button aria-label="Abrir menú"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Resumen</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <h3 class="seccion">Incidencias</h3>
+  <ion-grid class="estadisticas">
+    <ion-row>
+      <ion-col size="6">
+        <ion-card class="dato">
+          <ion-card-content>
+            <ion-icon name="layers-outline" color="primary"></ion-icon>
+            <strong>{{ total() }}</strong>
+            <span>Total</span>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+      @for (estado of estados; track estado) {
+      <ion-col size="6">
+        <ion-card class="dato">
+          <ion-card-content>
+            <ion-icon [name]="infoEstado[estado].icono" [color]="infoEstado[estado].color"></ion-icon>
+            <strong>{{ porEstado()[estado] }}</strong>
+            <span>{{ infoEstado[estado].etiqueta }}</span>
+          </ion-card-content>
+        </ion-card>
+      </ion-col>
+      }
+    </ion-row>
+  </ion-grid>
+
+  <h3 class="seccion">Por categoría</h3>
+  <ion-list [inset]="true">
+    @for (fila of porCategoria(); track fila.categoria; let ultimo = $last) {
+    <ion-item [lines]="ultimo ? 'none' : 'inset'">
+      <ion-icon slot="start" [name]="infoCategoria[fila.categoria].icono" color="primary"></ion-icon>
+      <ion-label>
+        <h3>{{ infoCategoria[fila.categoria].etiqueta }}</h3>
+        <ion-progress-bar [value]="total() ? fila.cantidad / total() : 0"></ion-progress-bar>
+      </ion-label>
+      <ion-note slot="end">{{ fila.cantidad }}</ion-note>
+    </ion-item>
+    }
+  </ion-list>
+
+  <h3 class="seccion">Sincronización</h3>
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-icon
+        slot="start"
+        [name]="red.enLinea() ? 'cloud-done-outline' : 'cloud-offline-outline'"
+        [color]="red.enLinea() ? 'success' : 'medium'"
+      ></ion-icon>
+      <ion-label>Conexión</ion-label>
+      <ion-badge slot="end" [color]="red.enLinea() ? 'success' : 'medium'">
+        {{ red.enLinea() ? 'En línea' : 'Sin conexión' }}
+      </ion-badge>
+    </ion-item>
+    <ion-item>
+      <ion-icon slot="start" name="cloud-upload-outline" color="warning"></ion-icon>
+      <ion-label>Pendientes de envío</ion-label>
+      <ion-note slot="end">{{ reportes.pendientes() }}</ion-note>
+    </ion-item>
+    <ion-item>
+      <ion-icon slot="start" name="time-outline" color="primary"></ion-icon>
+      <ion-label>Última sincronización</ion-label>
+      <ion-note slot="end">{{ (reportes.ultimaSincronizacion() | date: 'dd/MM HH:mm') ?? 'Nunca' }}</ion-note>
+    </ion-item>
+    <ion-item lines="none">
+      <ion-icon slot="start" name="pulse-outline" color="primary"></ion-icon>
+      <ion-label>Latencia de la API</ion-label>
+      <ion-note slot="end">{{ red.latencia() !== null ? red.latencia() + ' ms' : '—' }}</ion-note>
+    </ion-item>
+  </ion-list>
+  @if (reportes.error()) {
+  <p class="error"><ion-icon name="alert-circle-outline"></ion-icon> {{ reportes.error() }}</p>
+  }
+  <div class="ion-padding-horizontal ion-padding-bottom">
+    <ion-button expand="block" [disabled]="reportes.sincronizando() || !red.enLinea()" (click)="reportes.sincronizar()">
+      @if (reportes.sincronizando()) {
+      <ion-spinner slot="start" name="crescent"></ion-spinner>
+      Sincronizando... } @else {
+      <ion-icon slot="start" name="sync-outline"></ion-icon>
+      Sincronizar ahora }
+    </ion-button>
+  </div>
+</ion-content>

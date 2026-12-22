@@ -1,0 +1,185 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-menu-button aria-label="Abrir menú"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Reportes</ion-title>
+    <ion-buttons slot="end">
+      <ion-button aria-label="Sincronizar" [disabled]="reportes.sincronizando()" (click)="sincronizar()">
+        @if (reportes.sincronizando()) {
+        <ion-spinner name="crescent"></ion-spinner>
+        } @else {
+        <ion-icon slot="icon-only" name="sync-outline"></ion-icon>
+        }
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      placeholder="Buscar por título, dirección o categoría"
+      [value]="busqueda()"
+      (ionInput)="buscar($event.detail.value)"
+      (ionClear)="buscar('')"
+    ></ion-searchbar>
+  </ion-toolbar>
+  <!-- Aviso de modo sin conexión -->
+  @if (!red.enLinea()) {
+  <div class="aviso-red" role="status">
+    <ion-icon name="cloud-offline-outline"></ion-icon>
+    Sin conexión · los reportes se guardan en el teléfono
+  </div>
+  }
+</ion-header>
+
+<ion-content>
+  <!-- Pull-to-refresh para sincronizar manualmente -->
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content pullingText="Desliza para actualizar" refreshingSpinner="crescent"></ion-refresher-content>
+  </ion-refresher>
+
+  <ion-segment
+    scrollable
+    class="filtro-estado"
+    [value]="reportes.filtroEstado()"
+    (ionChange)="filtrarEstado($event.detail.value)"
+  >
+    <ion-segment-button value="todos">
+      <ion-label>Todos</ion-label>
+    </ion-segment-button>
+    @for (estado of estados; track estado) {
+    <ion-segment-button [value]="estado">
+      <ion-label>{{ infoEstado[estado].etiqueta }}</ion-label>
+    </ion-segment-button>
+    }
+  </ion-segment>
+
+  <div class="categorias" role="group" aria-label="Filtrar por categoría">
+    @for (categoria of categorias; track categoria) {
+    <ion-chip
+      [outline]="reportes.filtroCategoria() !== categoria"
+      color="primary"
+      (click)="filtrarCategoria(categoria)"
+    >
+      <ion-icon [name]="infoCategoria[categoria].icono"></ion-icon>
+      <ion-label>{{ infoCategoria[categoria].etiqueta }}</ion-label>
+    </ion-chip>
+    }
+  </div>
+
+  <!-- Esqueletos mientras carga la caché; luego estados vacíos o la lista -->
+  @if (reportes.cargando()) {
+  <ion-list lines="none" class="lista">
+    @for (n of esqueletos; track n) {
+    <ion-card>
+      <ion-item lines="none">
+        <ion-thumbnail slot="start">
+          <ion-skeleton-text [animated]="true"></ion-skeleton-text>
+        </ion-thumbnail>
+        <ion-label>
+          <ion-skeleton-text [animated]="true" style="width: 35%"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" style="width: 80%; height: 18px"></ion-skeleton-text>
+          <ion-skeleton-text [animated]="true" style="width: 60%"></ion-skeleton-text>
+        </ion-label>
+      </ion-item>
+    </ion-card>
+    }
+  </ion-list>
+  } @else if (!reportes.reportes().length) { @if (reportes.error() && red.enLinea() && reportes.apiConfigurada) {
+  <div class="vacio">
+    <ion-icon name="alert-circle-outline" color="danger"></ion-icon>
+    <h2>No se pudieron cargar los reportes</h2>
+    <p>{{ reportes.error() }}</p>
+    <ion-button (click)="sincronizar()">
+      <ion-icon slot="start" name="refresh-outline"></ion-icon>
+      Reintentar
+    </ion-button>
+  </div>
+  } @else {
+  <div class="vacio">
+    <ion-icon name="document-text-outline"></ion-icon>
+    <h2>Aún no hay reportes</h2>
+    <p>Registra la primera incidencia que encuentres en la vía pública.</p>
+    <ion-button routerLink="/tabs/nuevo">
+      <ion-icon slot="start" name="add-outline"></ion-icon>
+      Crear primer reporte
+    </ion-button>
+  </div>
+  } } @else if (!filtrados().length) {
+  <div class="vacio">
+    <ion-icon name="search-outline"></ion-icon>
+    <h2>Sin resultados</h2>
+    <p>
+      @if (busqueda()) { No hay reportes que coincidan con «{{ busqueda() }}». } @else { No hay reportes con los filtros
+      seleccionados. }
+    </p>
+    <ion-button fill="outline" (click)="limpiarFiltros()">
+      <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+      Limpiar filtros
+    </ion-button>
+  </div>
+  } @else {
+  <p class="total">{{ filtrados().length }} {{ filtrados().length === 1 ? 'reporte' : 'reportes' }}</p>
+  <ion-list lines="none" class="lista">
+    @for (r of visibles(); track r.id) {
+    <ion-card class="tarjeta" button [routerLink]="['/reporte', r.id]">
+      <ion-item lines="none" [detail]="true">
+        <ion-thumbnail slot="start">
+          @if (r.foto) {
+          <img [src]="r.foto" alt="Foto del reporte" loading="lazy" />
+          } @else {
+          <div class="sin-foto">
+            <ion-icon [name]="infoCategoria[r.categoria].icono" aria-hidden="true"></ion-icon>
+          </div>
+          }
+        </ion-thumbnail>
+        <ion-label>
+          <div class="insignias">
+            <ion-badge class="insignia" [color]="infoEstado[r.estado].color">
+              <ion-icon [name]="infoEstado[r.estado].icono"></ion-icon>
+              {{ infoEstado[r.estado].etiqueta }}
+            </ion-badge>
+            <ion-badge class="insignia" color="light">
+              <ion-icon [name]="infoCategoria[r.categoria].icono"></ion-icon>
+              {{ infoCategoria[r.categoria].etiqueta }}
+            </ion-badge>
+            @if (!r.sincronizado) {
+            <ion-badge class="insignia" [color]="sinConexion.color">
+              <ion-icon [name]="sinConexion.icono"></ion-icon>
+              {{ sinConexion.etiqueta }}
+            </ion-badge>
+            }
+          </div>
+          <h2 class="titulo">{{ r.titulo }}</h2>
+          @if (r.prioridad === 'alta') {
+          <p class="meta alta">
+            <ion-icon [name]="infoPrioridad[r.prioridad].icono"></ion-icon>
+            {{ infoPrioridad[r.prioridad].etiqueta }}
+          </p>
+          }
+          <p class="meta">
+            <ion-icon name="location-outline"></ion-icon>
+            @if (r.entorno?.direccion) { {{ r.entorno?.direccion }} } @else if (r.ubicacion) { {{ r.ubicacion.latitud |
+            number: '1.4-4' }}, {{ r.ubicacion.longitud | number: '1.4-4' }} } @else { Sin ubicación }
+          </p>
+          <p class="meta">
+            <ion-icon name="time-outline"></ion-icon>
+            {{ r.creadoEn | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
+        </ion-label>
+      </ion-item>
+    </ion-card>
+    }
+  </ion-list>
+
+  <ion-infinite-scroll [disabled]="visibles().length >= filtrados().length" (ionInfinite)="cargarMas($event)">
+    <ion-infinite-scroll-content loadingText="Cargando más reportes..."></ion-infinite-scroll-content>
+  </ion-infinite-scroll>
+  }
+
+  <!-- Acceso rápido a un nuevo reporte -->
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/nuevo" aria-label="Nuevo reporte">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

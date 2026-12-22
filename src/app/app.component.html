@@ -1,0 +1,96 @@
+<ion-app>
+  <!-- Menú lateral: estado de red y caché, sincronización manual, filtros rápidos y ajustes -->
+  <ion-menu contentId="contenido" type="overlay">
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>GeoReporte</ion-title>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content>
+      <ion-list lines="none">
+        <ion-list-header>
+          <ion-label>Estado de la app</ion-label>
+        </ion-list-header>
+        <ion-item>
+          <ion-icon
+            slot="start"
+            [name]="red.enLinea() ? 'cloud-done-outline' : 'cloud-offline-outline'"
+            [color]="red.enLinea() ? 'success' : 'medium'"
+          ></ion-icon>
+          <ion-label>Conexión</ion-label>
+          <ion-badge slot="end" [color]="red.enLinea() ? 'success' : 'medium'">
+            {{ red.enLinea() ? 'En línea' : 'Sin conexión' }}
+          </ion-badge>
+        </ion-item>
+        <ion-item>
+          <ion-icon slot="start" name="cloud-upload-outline" color="warning"></ion-icon>
+          <ion-label>Pendientes de envío</ion-label>
+          <ion-note slot="end">{{ reportes.pendientes() }}</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-icon slot="start" name="layers-outline" color="primary"></ion-icon>
+          <ion-label>Reportes en caché</ion-label>
+          <ion-note slot="end">{{ reportes.reportes().length }}</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-icon slot="start" name="time-outline" color="primary"></ion-icon>
+          <ion-label>Última sincronización</ion-label>
+          <ion-note slot="end">{{ (reportes.ultimaSincronizacion() | date: 'dd/MM HH:mm') ?? 'Nunca' }}</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-icon slot="start" name="pulse-outline" color="primary"></ion-icon>
+          <ion-label>Latencia de la API</ion-label>
+          <ion-note slot="end">{{ red.latencia() !== null ? red.latencia() + ' ms' : '—' }}</ion-note>
+        </ion-item>
+      </ion-list>
+
+      <div class="ion-padding-horizontal">
+        <ion-button expand="block" [disabled]="reportes.sincronizando() || !red.enLinea()" (click)="sincronizar()">
+          @if (reportes.sincronizando()) {
+            <ion-spinner slot="start" name="crescent"></ion-spinner>
+            Sincronizando...
+          } @else {
+            <ion-icon slot="start" name="sync-outline"></ion-icon>
+            Sincronizar ahora
+          }
+        </ion-button>
+      </div>
+
+      <ion-list lines="none">
+        <ion-list-header>
+          <ion-label>Filtros rápidos</ion-label>
+        </ion-list-header>
+        <ion-menu-toggle [autoHide]="false">
+          <ion-item button [detail]="false" (click)="filtrar('todos')">
+            <ion-icon slot="start" name="list-outline" color="primary"></ion-icon>
+            <ion-label>Todos los reportes</ion-label>
+            <ion-note slot="end">{{ reportes.reportes().length }}</ion-note>
+          </ion-item>
+          @for (estado of estados; track estado) {
+            <ion-item button [detail]="false" (click)="filtrar(estado)">
+              <ion-icon slot="start" [name]="info[estado].icono" [color]="info[estado].color"></ion-icon>
+              <ion-label>{{ info[estado].etiqueta }}</ion-label>
+              <ion-note slot="end">{{ conteo()[estado] }}</ion-note>
+            </ion-item>
+          }
+        </ion-menu-toggle>
+      </ion-list>
+
+      <ion-list lines="none">
+        <ion-list-header>
+          <ion-label>Ajustes</ion-label>
+        </ion-list-header>
+        <ion-item>
+          <ion-icon slot="start" name="phone-portrait-outline" color="primary"></ion-icon>
+          <ion-toggle
+            [checked]="perifericos.vibracion()"
+            (ionChange)="perifericos.cambiarVibracion($event.detail.checked)"
+            >Vibrar al guardar</ion-toggle
+          >
+        </ion-item>
+      </ion-list>
+    </ion-content>
+  </ion-menu>
+
+  <ion-router-outlet id="contenido"></ion-router-outlet>
+</ion-app>

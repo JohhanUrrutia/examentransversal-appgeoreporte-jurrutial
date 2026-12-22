@@ -1,0 +1,136 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/reportes" text="" aria-label="Volver"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Detalle</ion-title>
+    @if (reporte(); as r) {
+    <ion-buttons slot="end">
+      <ion-button [routerLink]="['/reporte', r.id, 'editar']" aria-label="Editar reporte">
+        <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (reporte(); as r) {
+  <div class="foto">
+    @if (r.foto) {
+    <img [src]="r.foto" alt="Foto de la incidencia" />
+    } @else {
+    <div class="sin-foto">
+      <ion-icon [name]="infoCategoria[r.categoria].icono" aria-hidden="true"></ion-icon>
+      <span>Sin fotografía</span>
+    </div>
+    }
+  </div>
+
+  <section class="cabecera">
+    <div class="insignias">
+      <ion-badge class="insignia" [color]="infoEstado[r.estado].color">
+        <ion-icon [name]="infoEstado[r.estado].icono"></ion-icon>
+        {{ infoEstado[r.estado].etiqueta }}
+      </ion-badge>
+      <ion-badge class="insignia" [color]="infoPrioridad[r.prioridad].color">
+        <ion-icon [name]="infoPrioridad[r.prioridad].icono"></ion-icon>
+        {{ infoPrioridad[r.prioridad].etiqueta }}
+      </ion-badge>
+      @if (!r.sincronizado) {
+      <ion-badge class="insignia" [color]="sinConexion.color">
+        <ion-icon [name]="sinConexion.icono"></ion-icon>
+        {{ sinConexion.etiqueta }}
+      </ion-badge>
+      }
+    </div>
+    <h1>{{ r.titulo }}</h1>
+    <p class="meta">
+      <ion-icon [name]="infoCategoria[r.categoria].icono" color="primary"></ion-icon>
+      {{ infoCategoria[r.categoria].etiqueta }}
+    </p>
+    <p class="descripcion">{{ r.descripcion }}</p>
+  </section>
+
+  <!-- Cambio de estado que se sincroniza con PUT -->
+  <h3 class="seccion">Cambiar estado</h3>
+  <ion-segment
+    class="estados"
+    [value]="r.estado"
+    [disabled]="procesando()"
+    (ionChange)="cambiarEstado($event.detail.value)"
+  >
+    @for (estado of estados; track estado) {
+    <ion-segment-button [value]="estado">
+      <ion-icon [name]="infoEstado[estado].icono"></ion-icon>
+      <ion-label>{{ infoEstado[estado].etiqueta }}</ion-label>
+    </ion-segment-button>
+    }
+  </ion-segment>
+
+  <h3 class="seccion">Información</h3>
+  <ion-list [inset]="true">
+    <ion-item>
+      <ion-icon slot="start" name="map-outline" color="primary"></ion-icon>
+      <ion-label class="ion-text-wrap">
+        <p>Dirección</p>
+        <h3>{{ r.entorno?.direccion ?? 'No disponible' }}</h3>
+      </ion-label>
+    </ion-item>
+    @if (r.ubicacion; as u) {
+    <ion-item [href]="mapa()" target="_blank" rel="noopener" [detail]="true">
+      <ion-icon slot="start" name="location-outline" color="primary"></ion-icon>
+      <ion-label>
+        <p>Coordenadas · ±{{ u.precision }} m</p>
+        <h3>{{ u.latitud | number: '1.5-5' }}, {{ u.longitud | number: '1.5-5' }}</h3>
+      </ion-label>
+    </ion-item>
+    }
+    <ion-item>
+      <ion-icon slot="start" name="thermometer-outline" color="primary"></ion-icon>
+      <ion-label>
+        <p>Clima al registrar</p>
+        <h3>
+          @if (r.entorno?.temperatura !== undefined) { {{ r.entorno?.temperatura | number: '1.0-1' }} °C · {{
+          r.entorno?.clima }} } @else { No disponible }
+        </h3>
+      </ion-label>
+    </ion-item>
+    <ion-item>
+      <ion-icon slot="start" name="calendar-outline" color="primary"></ion-icon>
+      <ion-label>
+        <p>Registrado</p>
+        <h3>{{ r.creadoEn | date: 'dd/MM/yyyy HH:mm' }}</h3>
+      </ion-label>
+    </ion-item>
+    <ion-item lines="none">
+      <ion-icon slot="start" name="time-outline" color="primary"></ion-icon>
+      <ion-label>
+        <p>Última actualización</p>
+        <h3>{{ r.actualizadoEn | date: 'dd/MM/yyyy HH:mm' }}</h3>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+  <div class="acciones">
+    <ion-button expand="block" [routerLink]="['/reporte', r.id, 'editar']">
+      <ion-icon slot="start" name="create-outline"></ion-icon>
+      Editar reporte
+    </ion-button>
+    <ion-button expand="block" fill="outline" color="danger" [disabled]="procesando()" (click)="confirmarEliminar()">
+      <ion-icon slot="start" name="trash-outline"></ion-icon>
+      Eliminar reporte
+    </ion-button>
+  </div>
+  } @else {
+  <div class="vacio">
+    <ion-icon name="alert-circle-outline"></ion-icon>
+    <h2>Reporte no encontrado</h2>
+    <p>Puede que haya sido eliminado o aún no se sincronice.</p>
+    <ion-button routerLink="/tabs/reportes">
+      <ion-icon slot="start" name="list-outline"></ion-icon>
+      Volver a reportes
+    </ion-button>
+  </div>
+  }
+</ion-content>

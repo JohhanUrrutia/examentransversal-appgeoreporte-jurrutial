@@ -1,0 +1,148 @@
+@import "@ionic/angular/css/core.css";
+
+@import "@ionic/angular/css/normalize.css";
+@import "@ionic/angular/css/structure.css";
+@import "@ionic/angular/css/typography.css";
+@import "@ionic/angular/css/display.css";
+
+@import "@ionic/angular/css/padding.css";
+@import "@ionic/angular/css/float-elements.css";
+@import "@ionic/angular/css/text-alignment.css";
+@import "@ionic/angular/css/text-transformation.css";
+@import "@ionic/angular/css/flex-utils.css";
+
+@import '@ionic/angular/css/palettes/dark.system.css';
+
+// Variables de diseño: espaciados, radio de bordes, tamaño táctil mínimo y sombra
+:root {
+  --gr-espacio: 16px;
+  --gr-espacio-sm: 8px;
+  --gr-radio: 14px;
+  --gr-tactil: 44px;
+  --gr-sombra: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+ion-content {
+  --background: var(--ion-color-step-50, #f4f5f8);
+}
+
+ion-menu ion-content {
+  --background: var(--ion-item-background, var(--ion-background-color, #fff));
+}
+
+ion-card {
+  margin: var(--gr-espacio-sm) var(--gr-espacio);
+  border-radius: var(--gr-radio);
+  box-shadow: var(--gr-sombra);
+}
+
+ion-button {
+  min-height: var(--gr-tactil);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+ion-segment-button {
+  min-width: 0;
+  min-height: 48px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+}
+
+ion-toolbar ion-button,
+ion-toolbar ion-menu-button,
+ion-toolbar ion-back-button {
+  min-width: var(--gr-tactil);
+  min-height: var(--gr-tactil);
+}
+
+ion-item {
+  --min-height: 48px;
+}
+
+ion-chip {
+  min-height: var(--gr-tactil);
+}
+
+.seccion {
+  margin: 24px var(--gr-espacio) var(--gr-espacio-sm);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ion-color-step-600, #666);
+}
+
+.insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+
+  ion-icon {
+    font-size: 14px;
+  }
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ion-color-step-600, #666);
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 15px;
+  }
+}
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gr-espacio-sm);
+  padding: 48px 32px;
+  text-align: center;
+
+  > ion-icon {
+    font-size: 64px;
+    color: var(--ion-color-medium);
+  }
+
+  h2 {
+    margin: 8px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0 0 8px;
+    color: var(--ion-color-step-600, #666);
+  }
+}
+
+.aviso-red {
+  display: flex;
+  align-items: center;
+  gap: var(--gr-espacio-sm);
+  padding: 10px var(--gr-espacio);
+  background: var(--ion-color-medium);
+  color: var(--ion-color-medium-contrast);
+  font-size: 14px;
+  font-weight: 600;
+}
+

@@ -1,0 +1,177 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start">
+      @if (editando()) {
+      <ion-back-button [defaultHref]="'/reporte/' + id()" text="" aria-label="Volver"></ion-back-button>
+      } @else {
+      <ion-menu-button aria-label="Abrir menú"></ion-menu-button>
+      }
+    </ion-buttons>
+    <ion-title>{{ editando() ? 'Editar reporte' : 'Nuevo reporte' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <!-- Cámara y galería con vista previa inmediata -->
+    <h3 class="seccion">1 · Evidencia fotográfica</h3>
+    <ion-card>
+      <div class="vista-previa" [class.vacia]="!foto()">
+        @if (foto()) {
+        <img [src]="foto()" alt="Vista previa de la foto" />
+        } @else {
+        <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+        <span>Agrega una foto de la incidencia</span>
+        }
+      </div>
+      <ion-card-content>
+        <ion-grid class="ion-no-padding">
+          <ion-row class="acciones">
+            <ion-col>
+              <ion-button expand="block" type="button" [disabled]="capturando()" (click)="tomarFoto('camara')">
+                <ion-icon slot="start" name="camera-outline"></ion-icon>
+                Cámara
+              </ion-button>
+            </ion-col>
+            <ion-col>
+              <ion-button
+                expand="block"
+                fill="outline"
+                type="button"
+                [disabled]="capturando()"
+                (click)="tomarFoto('galeria')"
+              >
+                <ion-icon slot="start" name="images-outline"></ion-icon>
+                Galería
+              </ion-button>
+            </ion-col>
+          </ion-row>
+          @if (foto()) {
+          <ion-button expand="block" fill="clear" color="danger" type="button" (click)="quitarFoto()">
+            <ion-icon slot="start" name="trash-outline"></ion-icon>
+            Quitar foto
+          </ion-button>
+          }
+        </ion-grid>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Coordenadas GPS y datos obtenidos de Nominatim y Open-Meteo -->
+    <h3 class="seccion">2 · Ubicación</h3>
+    <ion-card>
+      <ion-card-content class="ubicacion">
+        @if (obteniendoUbicacion()) {
+        <p class="fila"><ion-spinner name="dots"></ion-spinner> Obteniendo ubicación GPS...</p>
+        } @else if (ubicacion(); as u) {
+        <p class="fila fuerte">
+          <ion-icon name="location-outline" color="primary"></ion-icon>
+          {{ u.latitud | number: '1.5-5' }}, {{ u.longitud | number: '1.5-5' }}
+        </p>
+        <p class="fila">
+          <ion-icon name="locate-outline"></ion-icon>
+          Precisión ±{{ u.precision }} m
+        </p>
+        @if (enriqueciendo()) {
+        <p class="fila"><ion-spinner name="dots"></ion-spinner> Consultando dirección y clima...</p>
+        } @else if (entorno(); as e) { @if (e.direccion) {
+        <p class="fila"><ion-icon name="map-outline"></ion-icon> {{ e.direccion }}</p>
+        } @if (e.temperatura !== undefined) {
+        <p class="fila">
+          <ion-icon name="thermometer-outline"></ion-icon>
+          {{ e.temperatura | number: '1.0-1' }} °C · {{ e.clima }}
+        </p>
+        } } } @else if (errorUbicacion()) {
+        <p class="fila error">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          {{ errorUbicacion() }}
+        </p>
+        } @else {
+        <p class="fila">Sin ubicación registrada</p>
+        }
+        <ion-button
+          expand="block"
+          fill="outline"
+          type="button"
+          [disabled]="obteniendoUbicacion()"
+          (click)="obtenerUbicacion()"
+        >
+          <ion-icon slot="start" [name]="errorUbicacion() ? 'refresh-outline' : 'locate-outline'"></ion-icon>
+          {{ errorUbicacion() ? 'Reintentar' : 'Actualizar ubicación' }}
+        </ion-button>
+      </ion-card-content>
+    </ion-card>
+
+    <h3 class="seccion">3 · Detalles</h3>
+    <ion-card>
+      <ion-card-content class="campos">
+        <ion-input
+          formControlName="titulo"
+          label="Título"
+          labelPlacement="floating"
+          fill="outline"
+          placeholder="Ej: Bache profundo frente al N° 120"
+          [counter]="true"
+          maxlength="80"
+          [errorText]="error('titulo')"
+        ></ion-input>
+        <ion-textarea
+          formControlName="descripcion"
+          label="Descripción"
+          labelPlacement="floating"
+          fill="outline"
+          placeholder="¿Qué observas? ¿Hay riesgo para peatones o vehículos?"
+          [autoGrow]="true"
+          [rows]="3"
+          [counter]="true"
+          maxlength="500"
+          [errorText]="error('descripcion')"
+        ></ion-textarea>
+        <ion-select
+          formControlName="categoria"
+          label="Categoría"
+          labelPlacement="floating"
+          fill="outline"
+          interface="action-sheet"
+          cancelText="Cancelar"
+          placeholder="Selecciona"
+          [errorText]="error('categoria')"
+        >
+          @for (categoria of categorias; track categoria) {
+          <ion-select-option [value]="categoria">{{ infoCategoria[categoria].etiqueta }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select
+          formControlName="prioridad"
+          label="Prioridad"
+          labelPlacement="floating"
+          fill="outline"
+          interface="action-sheet"
+          cancelText="Cancelar"
+          [errorText]="error('prioridad')"
+        >
+          @for (prioridad of prioridades; track prioridad) {
+          <ion-select-option [value]="prioridad">{{ infoPrioridad[prioridad].etiqueta }}</ion-select-option>
+          }
+        </ion-select>
+        @if (!foto() || !ubicacion()) {
+        <ion-note class="sugerencia">
+          Recomendado: adjunta foto y ubicación para que el equipo municipal ubique la incidencia.
+        </ion-note>
+        }
+      </ion-card-content>
+    </ion-card>
+  </form>
+</ion-content>
+
+<!-- Botón principal fijo abajo, deshabilitado mientras se guarda -->
+<ion-footer>
+  <ion-toolbar>
+    <ion-button class="guardar" expand="block" size="large" [disabled]="guardando()" (click)="guardar()">
+      @if (guardando()) {
+      <ion-spinner slot="start" name="crescent"></ion-spinner>
+      Guardando... } @else {
+      <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+      {{ editando() ? 'Guardar cambios' : 'Registrar reporte' }} }
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>
